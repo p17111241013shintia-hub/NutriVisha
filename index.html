@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NutriVisha — Quiz Gizi</title>
+  <style>
+    :root{
+      --bg:#f7faf7; --card:#ffffff; --accent:#2b9348; --danger:#d9534f; --muted:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; margin:0; background:linear-gradient(180deg,var(--bg),#eef7ef); color:#111;}
+    .wrap{max-width:980px;margin:18px auto;padding:16px}
+    header{display:flex;align-items:center;gap:14px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#57b846,#2b9348);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+    .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 6px 18px rgba(37,70,32,0.06)}
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:12px}
+    .menu{display:flex;flex-direction:column;gap:8px}
+    .level-btn{padding:10px;border-radius:10px;border:1px solid #e6eef0;background:#fff;cursor:pointer;text-align:left}
+    .controls-row{display:flex;gap:8px}
+    .streak{display:flex;align-items:center;gap:8px}
+    .streak .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 2px 6px rgba(43,147,72,0.18)}
+    .progress{height:8px;background:#eee;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:linear-gradient(90deg,#a8e6a1,#2b9348);width:0%;transition:width .4s}
+    .question{font-size:18px;margin:12px 0}
+    .answers{display:grid;grid-template-columns:1fr;gap:10px}
+    .btn{padding:12px 14px;border-radius:10px;border:1px solid #e6eef0;background:#fff;cursor:pointer;text-align:left;font-size:15px}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 6px 12px rgba(8,34,12,0.04)}
+    .btn.correct{background:linear-gradient(90deg,#e6f8ec,#d8f3dc);border-color:rgba(43,147,72,0.2);color:var(--accent);}
+    .btn.wrong{background:linear-gradient(90deg,#fdeaea,#f9d6d6);border-color:rgba(217,83,79,0.15);color:var(--danger)}
+    .hint{color:var(--muted);font-size:14px;margin-top:10px}
+    .controls{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .small{font-size:13px;padding:8px 10px;border-radius:8px}
+    .btn-primary{background:var(--accent);color:#fff;border:none}
+    .btn-ghost{background:transparent;border:1px solid #e6eef0}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    /* splash */
+    .splash{position:fixed;inset:0;background:rgba(0,0,0,0.18);display:flex;align-items:center;justify-content:center;z-index:60}
+    .splash-card{background:#fff;padding:18px 22px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(6,22,8,0.25)}
+    .splash-card img{width:150px;border-radius:18px}
+    /* leaderboard */
+    .leaderboard{max-height:420px;overflow:auto;padding:8px;border-radius:10px;border:1px dashed #e6eef0}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid #f1f1f1;font-size:13px}
+    /* congrats (victory) */
+    #victoryFull{display:none;position:fixed;inset:0;background:linear-gradient(180deg,#fff9ec,#fff1d0);z-index:9999;align-items:center;justify-content:center;flex-direction:column;padding:24px}
+    #victoryCard{background:#fff;border-radius:16px;padding:24px;box-shadow:0 24px 60px rgba(6,22,8,0.16);text-align:center;max-width:760px}
+    .confetti-piece{position:fixed;width:10px;height:16px;border-radius:2px;opacity:0.95;pointer-events:none;z-index:10000}
+    @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity:0 } }
+    @media (max-width:900px){.grid{grid-template-columns:1fr}.logo{width:56px;height:56px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">NV</div>
+      <div>
+        <h1>NutriVisha</h1>
+        <p class="lead">Quiz gizi — 10 level × 10 soal. Jaga streak, kumpulkan skor, dan belajar sambil bermain!</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="grid">
+        <main>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="streak"><div class="dot" aria-hidden></div><div>Streak: <strong id="streakCount">0</strong> hari</div></div>
+            <div style="width:36%"><div class="progress" aria-hidden><div id="progressBar"></div></div></div>
+          </div>
+
+          <div id="menuArea" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong>Pilih Level</strong>
+              <div class="controls-row">
+                <button class="small btn-ghost" id="viewLeaderboardBtn">Leaderboard</button>
+                <button class="small btn-ghost" id="resetDataBtn">Reset Data</button>
+              </div>
+            </div>
+            <div id="levelList" class="menu"></div>
+          </div>
+
+          <div id="quizArea" style="display:none;margin-top:12px">
+            <div class="question" id="questionText">Soal</div>
+            <div class="answers" id="answers"></div>
+            <div class="hint" id="hintText"></div>
+            <div class="controls">
+              <button class="small btn-ghost" id="skipBtn">Lewati</button>
+              <button class="small btn-primary" id="nextBtn" disabled>Selanjutnya</button>
+            </div>
+          </div>
+
+          <div id="endArea" style="display:none;margin-top:12px;text-align:center">
+            <h2>Kerja bagus! 🎉</h2>
+            <p id="endMsg"></p>
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;align-items:center">
+              <input id="playerName" placeholder="Nama (untuk leaderboard)" style="padding:8px;border-radius:8px;border:1px solid #e6eef0" />
+              <button class="small btn-primary" id="saveScoreBtn">Simpan Skor</button>
+            </div>
+            <div style="margin-top:12px"><button class="small btn-ghost" id="backToMenuBtn">Kembali ke Menu</button></div>
+          </div>
+        </main>
+
+        <aside>
+          <div style="margin-bottom:8px"><strong>Leaderboard (Lokal)</strong></div>
+          <div class="leaderboard card" id="leaderboardArea">Belum ada skor.</div>
+          <div style="margin-top:12px"><strong>Info Singkat</strong><p style="margin:6px 0;color:var(--muted);font-size:13px">Audio aktif setelah interaksi pertama. Jawaban benar = hijau, salah = merah. Pastikan file <code>IMG_9829.PNG</code> ada di folder yang sama.</p></div>
+        </aside>
+      </div>
+    </section>
+
+    <footer><div>Konten: NutriVisha • Belajar gizi sederhana</div></footer>
+  </div>
+
+  <!-- Splash -->
+  <div class="splash" id="splash" aria-hidden>
+    <div class="splash-card" role="dialog" aria-label="Splash">
+      <img src="IMG_9829.PNG" alt="NutriVisha Logo" id="splashLogo" onerror="this.style.display='none'">
+      <div style="font-weight:700">Haloo, selamat bermain</div>
+      <div style="color:var(--muted);font-size:13px">Selamat datang di NutriVisha — kuis seru seputar gizi!</div>
+    </div>
+  </div>
+
+  <!-- Victory Fullscreen -->
+  <div id="victoryFull" style="display:none;align-items:center;justify-content:center;">
+    <div id="victoryCard">
+      <h1>🎉 Selamat! 🎊</h1>
+      <p style="font-size:18px">Kamu sudah menamatkan semua level NutriVisha!<br>Terima kasih sudah bermain dan belajar gizi sehat 💚</p>
+      <div style="margin-top:14px"><button class="btn-primary" onclick="closeVictory()">Kembali ke Menu</button></div>
+    </div>
+  </div>
+
+  <script>
+    // ====== STATE & QUESTIONS (100 soal — 10 level x 10 soal) ======
+    const LEVELS = {
+      1: [
+        {q:'Sumber karbohidrat pokok di banyak negara adalah…', choices:['Ikan','Nasi','Telur','Sayur bayam'], a:1, hint:'Nasi, roti, dan kentang adalah sumber karbohidrat.'},
+        {q:'Sayuran yang kaya vitamin A adalah…', choices:['Wortel','Kubis','Mentimun','Jagung'], a:0, hint:'Wortel tinggi beta-karoten.'},
+        {q:'Protein hewani dapat diperoleh dari…', choices:['Tahu','Tempe','Ayam','Kacang hijau'], a:2, hint:'Ayam, daging, ikan adalah sumber protein hewani.'},
+        {q:'Susu merupakan sumber utama…', choices:['Vitamin C','Protein','Serat','Lemak jenuh'], a:1, hint:'Susu kaya kalsium dan protein.'},
+        {q:'Contoh buah yang kaya vitamin C adalah…', choices:['Apel','Jeruk','Pisang','Mangga'], a:1, hint:'Jeruk, lemon tinggi vitamin C.'},
+        {q:'Makanan yang tinggi serat adalah…', choices:['Roti putih','Sayur hijau','Daging sapi','Telur'], a:1, hint:'Sayur dan buah penuh serat.'},
+        {q:'Zat gizi yang berfungsi sebagai sumber energi utama adalah…', choices:['Protein','Vitamin','Karbohidrat','Mineral'], a:2, hint:'Karbohidrat sumber energi cepat.'},
+        {q:'Telur merupakan sumber…', choices:['Protein','Vitamin A','Karbohidrat','Serat'], a:0, hint:'Telur sumber protein berkualitas.'},
+        {q:'Ikan laut banyak mengandung…', choices:['Omega-3','Vitamin C','Serat','Zat besi'], a:0, hint:'Ikan berlemak mengandung omega-3.'},
+        {q:'Contoh sarapan seimbang adalah…', choices:['Donat','Nasi + telur + sayur','Keripik','Es krim'], a:1, hint:'Pilih kombinasi karbohidrat + protein + sayur.'}
+      ],
+      2: [
+        {q:'Zat besi penting untuk mencegah…', choices:['Obesitas','Anemia','Diabetes','Hipertensi'], a:1, hint:'Besi penting untuk pembentukan sel darah merah.'},
+        {q:'Sumber zat besi nabati yang baik adalah…', choices:['Bayam','Ayam','Ikan','Susu'], a:0, hint:'Sayur hijau dan kacang-kacangan mengandung besi.'},
+        {q:'Vitamin D terutama diperoleh dari…', choices:['Sinar matahari','Sayuran hijau','Air putih','Buah-buahan'], a:0, hint:'Paparan sinar matahari membantu sintesis vitamin D.'},
+        {q:'Kekurangan yodium dapat menyebabkan…', choices:['Buta','Gondok','Anemia','Flu'], a:1, hint:'Yodium penting untuk fungsi tiroid.'},
+        {q:'Air putih sebaiknya diminum minimal…', choices:['2 gelas','4 gelas','8 gelas','15 gelas'], a:2, hint:'Sekitar 8 gelas (2 liter) sering direkomendasikan.'},
+        {q:'Makanan cepat saji sebaiknya…', choices:['Sering dikonsumsi','Jarang dikonsumsi','Menjadi makanan utama','Tidak ada masalah'], a:1, hint:'Batasi konsumsi makanan cepat saji.'},
+        {q:'Vitamin yang larut dalam lemak adalah…', choices:['B & C','A, D, E, K','Semua','C saja'], a:1, hint:'A, D, E, K larut dalam lemak.'},
+        {q:'Kalsium penting untuk kesehatan…', choices:['Otak','Paru-paru','Tulang & gigi','Kulit'], a:2, hint:'Kalsium untuk tulang & gigi.'},
+        {q:'Protein nabati banyak terdapat pada…', choices:['Kacang-kacangan','Daging sapi','Ikan','Telur'], a:0, hint:'Kacang & kedelai sumber protein nabati.'},
+        {q:'Buah pisang kaya akan mineral…', choices:['Kalsium','Kalium','Zat besi','Seng'], a:1, hint:'Pisang sumber kalium.'}
+      ],
+      3: [
+        {q:'Zat gizi makro termasuk…', choices:['Vitamin & mineral','Karbohidrat, protein, lemak','Enzim','Air saja'], a:1, hint:'Makro: karbohidrat, protein, lemak.'},
+        {q:'Indeks massa tubuh (IMT) digunakan untuk menilai…', choices:['Kecukupan vitamin','Status gizi berat terhadap tinggi','Jenis darah','Kadar gula darah'], a:1, hint:'IMT = berat(kg)/tinggi(m)^2.'},
+        {q:'Sumber omega-3 yang baik adalah…', choices:['Ikan salmon','Gula putih','Minyak goreng biasa','Kerupuk'], a:0, hint:'Ikan berlemak seperti salmon mengandung omega-3.'},
+        {q:'Makanan tinggi natrium sebaiknya dikurangi untuk…', choices:['Kulit sehat','Kesehatan jantung & tekanan darah','Meningkatkan energi','Meningkatkan tidur'], a:1, hint:'Natrium berlebih berhubungan dengan hipertensi.'},
+        {q:'Kebutuhan energi harian tergantung pada…', choices:['Sama untuk semua orang','Usia, berat, tinggi, aktivitas','Warna makanan','Golongan darah'], a:1, hint:'Bervariasi berdasarkan faktor individu.'},
+        {q:'Asupan gula berlebih dapat meningkatkan risiko…', choices:['Karies gigi & obesitas','Kekuatan otot','Penglihatan tajam','Kebugaran meningkat'], a:0, hint:'Gula berlebih berkaitan dengan obesitas dan gigi berlubang.'},
+        {q:'Lemak trans umumnya berasal dari…', choices:['Makanan olahan dan margarin industri','Buah segar','Sayur mentah','Ikan segar'], a:0, hint:'Lemak trans ada pada beberapa makanan olahan.'},
+        {q:'Sumber zat besi hewani terbaik adalah…', choices:['Bayam','Hati & daging merah','Roti putih','Susu'], a:1, hint:'Hati & daging merah kaya zat besi hewani.'},
+        {q:'Makanan sumber serat larut antara lain…', choices:['Oat, apel, kacang-kacangan','Minyak goreng, mentega','Susu UHT','Gula'], a:0, hint:'Oat & buah mengandung serat larut.'},
+        {q:'Untuk menjaga berat badan, penting memperhatikan…', choices:['Kalori masuk vs keluar','Warna makanan','Bentuk piring','Jam tidur semata'], a:0, hint:'Keseimbangan energi penting.'}
+      ],
+      4: [
+        {q:'Yodium berperan pada fungsi…', choices:['Pencernaan','Tiroid & perkembangan saraf','Migrain','Penglihatan'], a:1, hint:'Yodium penting untuk hormon tiroid.'},
+        {q:'Anemia defisiensi besi dapat menyebabkan…', choices:['Kelelahan & pusing','Kekuatan berlebih','Tidur lebih nyenyak','Naik berat badan'], a:0, hint:'Gejala anemia: lelah, pucat.'},
+        {q:'Suplemen zat besi umumnya direkomendasikan bila…', choices:['Semua orang harus minum','Ada bukti defisiensi atau rekomendasi dokter','Tidak sama sekali','Hanya anak kecil'], a:1, hint:'Suplemen hanya bila ada kebutuhan klinis.'},
+        {q:'Asupan protein harian rata-rata untuk dewasa kira-kira…', choices:['0.8 g/kg BB','5 g/kg BB','10 g/kg BB','Tidak diperlukan'], a:0, hint:'Sekitar 0.8 g per kg berat badan.'},
+        {q:'Sumber kalsium selain susu adalah…', choices:['Tahu tempe & ikan kecil bertulang','Permen','Gula','Minyak goreng'], a:0, hint:'Tahu, tempe, ikan kecil memiliki kalsium.'},
+        {q:'Prebiotik adalah…', choices:['Bakteri hidup','Makanan untuk bakteri baik di usus','Vitamin sintetis','Protein'], a:1, hint:'Prebiotik memberi makan mikrobiota baik.'},
+        {q:'Diet rendah garam dianjurkan untuk orang dengan…', choices:['Hipertensi','Katarak','Anemia','Rabun'], a:0, hint:'Kurangi garam jika ada tekanan darah tinggi.'},
+        {q:'Untuk penyerapan zat besi nabati, sebaiknya dikombinasikan dengan…', choices:['Vitamin C','Lemak jenuh','Garam','Kafein'], a:0, hint:'Vitamin C meningkatkan penyerapan besi nabati.'},
+        {q:'Konsumsi serat berlebih tiba-tiba dapat menyebabkan…', choices:['Kembung & gas','Meningkatkan penglihatan','Alergi'], a:0, hint:'Tingkatkan serat secara bertahap.'},
+        {q:'Salah satu fungsi protein adalah…', choices:['Sumber energi utama','Membangun & memperbaiki jaringan','Mengurangi rasa haus'], a:1, hint:'Protein membantu perbaikan jaringan.'}
+      ],
+      5: [
+        {q:'Indikator status gizi pada anak sering menggunakan…', choices:['Tekanan darah','Tinggi & berat badan (persentil/IMT)','Golongan darah','Warna mata'], a:1, hint:'Pertumbuhan dilihat dengan grafik berat-tinggi.'},
+        {q:'Folat penting untuk…', choices:['Pencegahan cacat tabung saraf pada janin','Menambah nafsu makan saja','Meningkatkan kekuatan'], a:0, hint:'Folat penting sebelum & saat awal kehamilan.'},
+        {q:'Sumber folat alami contohnya…', choices:['Daun hijau & kacang-kacangan','Gula','Minyak goreng'], a:0, hint:'Sayur hijau & kacang kaya folat.'},
+        {q:'Prebiotik berbeda dari probiotik karena prebiotik adalah…', choices:['Bakteri hidup','Nutrisi untuk bakteri baik','Obat'], a:1, hint:'Prebiotik memberi makan probiotik.'},
+        {q:'Diet tinggi gula pada anak dapat menyebabkan…', choices:['Karies gigi & obesitas','Mata rabun'], a:0, hint:'Gula berlebih terkait gigi berlubang & obesitas.'},
+        {q:'Agar penyerapan vitamin D optimal, perlu…', choices:['Paparan sinar matahari & makanan sumber D','Hanya minum susu'], a:0, hint:'Sinar matahari & makanan sumber D penting.'},
+        {q:'Asupan zat besi untuk vegetarian perlu diperhatikan karena…', choices:['Zat besi nabati kurang mudah diserap','Zat besi nabati berlebih'], a:0, hint:'Perlu kombinasi makanan untuk meningkatkan penyerapan.'},
+        {q:'Konsumsi ikan berlemak 2–3x/minggu membantu asupan…', choices:['Omega-3','Vitamin C'], a:0, hint:'Ikan berlemak sumber omega-3.'},
+        {q:'Makanan ultra-processed biasanya mengandung…', choices:['Bahan tambahan & gula tinggi','Serat cukup'], a:0, hint:'Sering tinggi gula, garam, aditif.'},
+        {q:'Label nilai gizi membantu mengetahui…', choices:['Kalori per porsi & kandungan gula/garam/lemak','Hanya nama produk'], a:0, hint:'Baca label untuk informasi nutrisi.'}
+      ],
+      6: [
+        {q:'Gizi seimbang pada remaja penting untuk…', choices:['Pertumbuhan & fungsi kognitif','Hanya penampilan'], a:0, hint:'Remaja perlu cukup energi & mikronutrien.'},
+        {q:'Sumber zat besi untuk remaja putri antara lain…', choices:['Daging merah & kacang-kacangan','Permen'], a:0, hint:'Kombinasi hewani & nabati membantu pemenuhan besi.'},
+        {q:'Cara menilai hidrasi sederhana adalah…', choices:['Melihat warna urin','Cek tekanan darah saja'], a:0, hint:'Urin gelap menandakan kurang cairan.'},
+        {q:'Suplemen vitamin perlu jika…', choices:['Ada defisiensi setelah pemeriksaan','Semua orang wajib minum'], a:0, hint:'Suplemen bila ada kebutuhan spesifik.'},
+        {q:'Diet vegetarian perlu memperhatikan…', choices:['Asupan B12, zat besi, & protein','Hanya buah'], a:0, hint:'Beberapa nutrisi perlu perhatian ekstra.'},
+        {q:'Aktivitas fisik membantu pengendalian berat badan karena…', choices:['Meningkatkan pengeluaran energi','Menambah tidur saja'], a:0, hint:'Olahraga bantu keseimbangan kalori.'},
+        {q:'Penggantian minuman manis dengan air membantu…', choices:['Mengurangi asupan gula tambahan','Menambah gula'], a:0, hint:'Kurangi minuman manis untuk turunkan gula tambahan.'},
+        {q:'Porsi serat yang cukup membantu…', choices:['Pencernaan & kenyang lebih lama','Meningkatkan gula darah'], a:0, hint:'Serat membantu transit usus & kenyang.'},
+        {q:'Asupan kalsium pada remaja penting untuk…', choices:['Mencapai massa tulang puncak','Menambah lemak tubuh'], a:0, hint:'Kalsium mendukung pembangunan massa tulang.'},
+        {q:'Suplemen protein diperlukan bila…', choices:['Asupan makanan tidak mencukupi kebutuhan atletik','Asupan berlebih'], a:0, hint:'Suplemen bila diet tak mencukupi kebutuhan.'}
+      ],
+      7: [
+        {q:'Nutrisi penting pada kehamilan termasuk…', choices:['Asam folat, zat besi, kalsium, yodium, protein','Hanya gula'], a:0, hint:'Beragam mikronutrien penting selama kehamilan.'},
+        {q:'ASI eksklusif direkomendasikan selama…', choices:['6 bulan pertama','2 bulan','3 bulan','9 bulan'], a:0, hint:'ASI eksklusif selama 6 bulan pertama.'},
+        {q:'Makanan yang dihindari pada kehamilan antara lain…', choices:['Ikan tinggi merkuri & alkohol','Sayur segar','Buah segar','Roti'], a:0, hint:'Hindari ikan merkuri tinggi & alkohol.'},
+        {q:'Penambahan berat badan selama hamil tergantung pada…', choices:['Berat sebelum hamil & kondisi medis','Hanya nafsu makan'], a:0, hint:'Kenaikan ideal tergantung kondisi awal ibu.'},
+        {q:'Sumber DHA penting untuk perkembangan otak janin adalah…', choices:['Ikan berlemak','Gula','Kue','Keripik'], a:0, hint:'DHA (omega-3) dari ikan berlemak bermanfaat.'},
+        {q:'Asupan serat pada ibu hamil membantu…', choices:['Mencegah sembelit','Meningkatkan demam'], a:0, hint:'Serat membantu mencegah sembelit.'},
+        {q:'Kebutuhan energi bertambah di trimester kedua & ketiga, namun…', choices:['Secara moderat sesuai kebutuhan','Makan dua kali lipat'], a:0, hint:'Tambahan energi moderat sesuai trimester.'},
+        {q:'Sumber kalsium selain susu misalnya…', choices:['Tahu, ikan kecil bertulang, sayur hijau','Permen'], a:0, hint:'Banyak sumber nabati mengandung kalsium.'},
+        {q:'Konseling gizi selama hamil penting untuk…', choices:['Mengurangi risiko komplikasi & kekurangan','Hanya menambah berat badan'], a:0, hint:'Edukasi gizi meningkatkan hasil kehamilan.'},
+        {q:'Pemberian MPASI sebaiknya dimulai pada umur…', choices:['6 bulan','3 bulan','1 tahun','9 bulan'], a:0, hint:'MPASI mulai sekitar 6 bulan.'}
+      ],
+      8: [
+        {q:'Pola makan untuk menurunkan berat badan yang sehat fokus pada…', choices:['Defisit kalori moderat & makanan padat nutrisi','Menghilangkan semua karbohidrat'], a:0, hint:'Pendekatan seimbang lebih aman.'},
+        {q:'Indeks glikemik rendah membantu…', choices:['Kontrol gula darah lebih baik','Meningkatkan gula darah cepat'], a:0, hint:'IG rendah mencegah lonjakan gula.'},
+        {q:'Protein setelah olahraga membantu…', choices:['Pemulihan & perbaikan otot','Meningkatkan haus'], a:0, hint:'Protein membantu pemulihan otot.'},
+        {q:'Lemak tak jenuh baik untuk…', choices:['Kesehatan jantung & otak','Meningkatkan gula darah'], a:0, hint:'PUFA & MUFA bermanfaat untuk jantung.'},
+        {q:'Kalori kosong adalah…', choices:['Kalori dari makanan rendah nutrisi seperti minuman manis','Kalori dari makanan bergizi'], a:0, hint:'Kalori kosong dari gula & lemak olahan.'},
+        {q:'Untuk olahraga intensif penting juga memperhatikan…', choices:['Hidrasi & elektrolit','Hanya tidur'], a:0, hint:'Hidrasi & elektrolit penting untuk performa.'},
+        {q:'Suplemen protein disarankan bila…', choices:['Asupan makanan tidak mencukupi kebutuhan','Tidak ada kebutuhan sama sekali'], a:0, hint:'Suplemen bila diet tak memenuhi kebutuhan.'},
+        {q:'Makanan ultra-processed cenderung…', choices:['Mengandung banyak gula & aditif','Kaya serat'], a:0, hint:'Batasi makanan ultra-processed.'},
+        {q:'Membaca label nutrisi membantu memahami…', choices:['Kalori, gula, garam, lemak per porsi','Warna kemasan'], a:0, hint:'Label menunjukkan nutrisi per porsi.'},
+        {q:'Perencanaan makan sehat melibatkan…', choices:['Porsi, kualitas makanan, & aktivitas fisik','Hanya mengurangi makan malam'], a:0, hint:'Gabungan pola makan & aktivitas.'}
+      ],
+      9: [
+        {q:'Mikrobiota usus berperan dalam…', choices:['Pencernaan, imunitas, & produksi vitamin tertentu','Tidak berpengaruh'], a:0, hint:'Mikrobiota berperan luas pada kesehatan.'},
+        {q:'Antibiotik dapat memengaruhi kesehatan gizi karena…', choices:['Mengubah komposisi mikrobiota usus','Menambah probiotik alami'], a:0, hint:'Antibiotik dapat mengganggu bakteri baik.'},
+        {q:'Natrium tinggi berkaitan dengan risiko…', choices:['Hipertensi & penyakit kardiovaskular','Penglihatan tajam'], a:0, hint:'Garam berlebih korelasi dengan hipertensi.'},
+        {q:'Kebutuhan protein pada lansia sering meningkat untuk…', choices:['Mengurangi kehilangan massa otot','Tidak berubah'], a:0, hint:'Lansia butuh protein untuk mempertahankan otot.'},
+        {q:'Suplemen vitamin B12 diperlukan pada vegetarian ketat karena…', choices:['B12 banyak pada produk hewani','B12 banyak pada sayuran'], a:0, hint:'B12 dominan pada produk hewani.'},
+        {q:'Konsumsi ikan 2–3x/minggu direkomendasikan untuk…', choices:['Asupan omega-3 adekuat','Menambah gula darah'], a:0, hint:'Ikan berlemak sumber omega-3.'},
+        {q:'Diet rendah FODMAP dianjurkan untuk sebagian orang dengan…', choices:['IBS tertentu','Sakit kepala biasa'], a:0, hint:'Diet ini membantu beberapa pasien IBS.'},
+        {q:'Makanan tinggi kolesterol tidak selalu meningkatkan kolesterol darah karena…', choices:['Respons individu & jenis lemak juga penting','Selalu menaikkan tanpa pengecualian'], a:0, hint:'Respons berbeda pada tiap individu.'},
+        {q:'Tujuan intervensi gizi komunitas termasuk…', choices:['Meningkatkan akses pangan bergizi & edukasi','Hanya distribusi makanan'], a:0, hint:'Intervensi mencakup edukasi & akses.'},
+        {q:'Risiko diet ekstrem tanpa pemantauan termasuk…', choices:['Gangguan metabolik & kekurangan nutrisi','Tidak ada risiko'], a:0, hint:'Diet ekstrem perlu pemantauan medis.'}
+      ],
+      10: [
+        {q:'Metabolisme basal dipengaruhi oleh…', choices:['Komposisi tubuh, usia, genetika','Hanya jam tidur'], a:0, hint:'BMR dipengaruhi oleh banyak faktor.'},
+        {q:'Nutrigenomik mempelajari…', choices:['Interaksi nutrisi & genetik','Cara memasak nasi'], a:0, hint:'Nutrigenomik melihat perbedaan respon nutrisi per gen.'},
+        {q:'Resistensi insulin perlu memperhatikan…', choices:['Jenis & jumlah karbohidrat & aktivitas fisik','Hanya lemak'], a:0, hint:'Kontrol karbohidrat penting untuk resistensi insulin.'},
+        {q:'Peran omega-3 termasuk…', choices:['Anti-inflamasi & kesehatan jantung','Meningkatkan gula darah'], a:0, hint:'Omega-3 cenderung bersifat anti-inflamasi.'},
+        {q:'Pola makan nabati yang seimbang dapat…', choices:['Menurunkan risiko penyakit kronis','Selalu menyebabkan defisiensi'], a:0, hint:'Jika seimbang, pola nabati sehat.'},
+        {q:'Evaluasi kebutuhan energi terbaik dilakukan dengan…', choices:['Konsultasi & pengukuran komposisi tubuh','Menebak sendiri'], a:0, hint:'Pengukuran akurat & konsultasi penting.'},
+        {q:'Status vitamin D berpengaruh pada…', choices:['Kesehatan tulang & kemungkinan imunitas','Hanya warna rambut'], a:0, hint:'Vitamin D penting untuk tulang; hubungan imunitas masih dipelajari.'},
+        {q:'Intervensi malnutrisi berat harus dilakukan…', choices:['Bertahap & di bawah pengawasan tenaga kesehatan','Drastis meningkatkan kalori sendirian'], a:0, hint:'Pemulihan harus diawasi oleh tenaga kesehatan.'},
+        {q:'Asupan protein optimal untuk atlet kekuatan kira-kira…', choices:['1.2–2.0 g/kg/hari tergantung kebutuhan','0.1 g/kg saja'], a:0, hint:'Atlet sering membutuhkan protein lebih tinggi.'},
+        {q:'Konsep "food matrix" berarti…', choices:['Interaksi komponen makanan memengaruhi nilai gizi','Hanya warna makanan'], a:0, hint:'Matrix makanan mempengaruhi ketersediaan nutrisi.'}
+      ]
+    };
+
+    // ====== app state variables ======
+    let currentLevel = null;
+    let questions = [];
+    let qIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const streakKey = 'nutrivisha_streak_final';
+    const lastPlayKey = 'nutrivisha_lastplay_final';
+    const leaderboardKey = 'nutrivisha_leaderboard_final';
+
+    // ====== DOM refs ======
+    const levelList = document.getElementById('levelList');
+    const leaderboardArea = document.getElementById('leaderboardArea');
+    const viewLeaderboardBtn = document.getElementById('viewLeaderboardBtn');
+    const resetDataBtn = document.getElementById('resetDataBtn');
+
+    const questionText = document.getElementById('questionText');
+    const answersDiv = document.getElementById('answers');
+    const hintText = document.getElementById('hintText');
+    const nextBtn = document.getElementById('nextBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const quizArea = document.getElementById('quizArea');
+    const menuArea = document.getElementById('menuArea');
+    const endArea = document.getElementById('endArea');
+    const endMsg = document.getElementById('endMsg');
+    const playerName = document.getElementById('playerName');
+    const saveScoreBtn = document.getElementById('saveScoreBtn');
+    const backToMenuBtn = document.getElementById('backToMenuBtn');
+    const progressBar = document.getElementById('progressBar');
+    const streakCountEl = document.getElementById('streakCount');
+
+    // ====== Audio (WebAudio) ======
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type='sine', duration=0.12, volume=0.12){
+      try{
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = volume;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + duration);
+      }catch(e){}
+    }
+    function playCorrect(){ playTone(880,'sine',0.18,0.14); playTone(1320,'sine',0.08,0.08); }
+    function playWrong(){ playTone(220,'sawtooth',0.18,0.16); }
+    function playVictory(){ // longer cheerful sequence
+      try{
+        playTone(660,'sine',0.22,0.14);
+        setTimeout(()=>playTone(880,'sine',0.18,0.12),220);
+        setTimeout(()=>playTone(1100,'sine',0.14,0.12),380);
+      }catch(e){}
+    }
+
+    // ====== util ======
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a }
+
+    function getToday(){ return (new Date()).toISOString().slice(0,10); }
+    function loadStreak(){
+      const raw = parseInt(localStorage.getItem(streakKey)||'0',10) || 0;
+      const last = localStorage.getItem(lastPlayKey)||'';
+      const today = getToday();
+      if(!last){ localStorage.setItem(lastPlayKey,today); localStorage.setItem(streakKey,'0'); return 0 }
+      if(last === today) return raw;
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+      const yStr = yesterday.toISOString().slice(0,10);
+      if(last === yStr){ localStorage.setItem(streakKey,String(raw+1)); localStorage.setItem(lastPlayKey,today); return raw+1 }
+      localStorage.setItem(streakKey,'1'); localStorage.setItem(lastPlayKey,today); return 1;
+    }
+    function touchStreakForToday(){ localStorage.setItem(lastPlayKey,getToday()); }
+
+    // ====== leaderboard ======
+    function loadLeaderboard(){
+      const raw = JSON.parse(localStorage.getItem(leaderboardKey) || '[]');
+      return raw;
+    }
+    function saveLeaderboardEntry(entry){
+      const arr = loadLeaderboard();
+      arr.push(entry);
+      arr.sort((a,b)=> b.score - a.score || b.level - a.level || (a.date < b.date ? 1:-1));
+      localStorage.setItem(leaderboardKey, JSON.stringify(arr.slice(0,20)));
+      renderLeaderboard();
+    }
+    function renderLeaderboard(){
+      const arr = loadLeaderboard();
+      if(arr.length===0){ leaderboardArea.innerHTML = '<div style="color:var(--muted)">Belum ada skor. Mainkan kuis dan simpan skormu!</div>'; return }
+      let html = '<table><thead><tr><th>Pos</th><th>Nama</th><th>Skor</th><th>Level</th><th>Tgl</th></tr></thead><tbody>';
+      arr.forEach((r,i)=>{ html += `<tr><td>${i+1}</td><td>${escapeHtml(r.name||'Player')}</td><td>${r.score}</td><td>${r.level}</td><td>${r.date}</td></tr>` });
+      html += '</tbody></table>';
+      leaderboardArea.innerHTML = html;
+    }
+    function escapeHtml(s){ return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]}); }
+
+    // ====== render level buttons ======
+    function renderLevels(){
+      levelList.innerHTML = '';
+      for(let i=1;i<=10;i++){
+        const btn = document.createElement('button'); btn.className='level-btn'; btn.textContent = `Level ${i} — 10 soal`; btn.addEventListener('click',()=> startLevel(i));
+        levelList.appendChild(btn);
+      }
+    }
+
+    // ====== gameplay ======
+    function startLevel(lv){
+      currentLevel = lv; qIndex=0; score=0; answered=false;
+      questions = LEVELS[lv].map(q=>Object.assign({},q));
+      shuffle(questions);
+      menuArea.style.display='none'; quizArea.style.display='block'; endArea.style.display='none';
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      answered = false; nextBtn.disabled = true; hintText.textContent = '';
+      const qObj = questions[qIndex];
+      questionText.textContent = (qIndex+1) + '. ' + qObj.q;
+      const choices = qObj.choices.map((c,i)=>({text:c,orig:i}));
+      shuffle(choices);
+      answersDiv.innerHTML = '';
+      choices.forEach((c,i)=>{
+        const b = document.createElement('button'); b.className='btn'; b.innerHTML = c.text; b.setAttribute('data-orig',c.orig);
+        b.addEventListener('click', ()=> onAnswerClick(b, qObj));
+        answersDiv.appendChild(b);
+      });
+      progressBar.style.width = Math.round(((qIndex)/questions.length)*100) + '%';
+      streakCountEl.textContent = localStorage.getItem(streakKey) || '0';
+    }
+
+    function onAnswerClick(btn,qObj){
+      if(answered) return; answered = true;
+      const orig = parseInt(btn.getAttribute('data-orig'),10);
+      const correct = (orig === qObj.a);
+      Array.from(answersDiv.children).forEach(b=>{
+        const bo = parseInt(b.getAttribute('data-orig'),10);
+        if(bo === qObj.a) b.classList.add('correct');
+      });
+      if(correct){ btn.classList.add('correct'); playCorrect(); score++; touchStreakForToday(); }
+      else { btn.classList.add('wrong'); playWrong(); }
+      hintText.textContent = qObj.hint || '';
+      nextBtn.disabled = false;
+      Array.from(answersDiv.children).forEach(b=>b.disabled=true);
+    }
+
+    nextBtn.addEventListener('click', ()=>{
+      qIndex++;
+      if(qIndex >= questions.length) return showEnd();
+      renderQuestion();
+    });
+    skipBtn.addEventListener('click', ()=>{
+      if(answered) return; answered=true; playWrong(); hintText.textContent='Soal dilewati.'; nextBtn.disabled=false; Array.from(answersDiv.children).forEach(b=>b.disabled=true);
+    });
+
+    function showEnd(){
+      quizArea.style.display='none'; endArea.style.display='block';
+      progressBar.style.width = '100%';
+      endMsg.textContent = `Kamu menyelesaikan Level ${currentLevel}. Skor: ${score} / ${questions.length}`;
+      // update streak if needed (touch lastPlay)
+      const last = localStorage.getItem(lastPlayKey)||''; const today = getToday(); const currentRaw = parseInt(localStorage.getItem(streakKey)||'0',10)||0;
+      if(last !== today){ const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1); const yStr = yesterday.toISOString().slice(0,10); if(last === yStr){ localStorage.setItem(streakKey,String(currentRaw+1)); localStorage.setItem(lastPlayKey,today); } else { localStorage.setItem(streakKey,'1'); localStorage.setItem(lastPlayKey,today); } }
+      streakCountEl.textContent = localStorage.getItem(streakKey);
+    }
+
+    saveScoreBtn.addEventListener('click', ()=>{
+      const name = (playerName.value || 'Player').trim(); const entry = { name: name, level: currentLevel, score: score, date: (new Date()).toISOString().slice(0,10) };
+      saveLeaderboardEntry(entry); alert('Skor tersimpan!'); playerName.value = '';
+      // if finished level 10 and saved, show victory
+      if(currentLevel === 10) { showVictoryFull(); }
+    });
+
+    backToMenuBtn.addEventListener('click', ()=>{ endArea.style.display='none'; menuArea.style.display='block'; renderLevels(); renderLeaderboard(); });
+
+    viewLeaderboardBtn.addEventListener('click', ()=>{ menuArea.style.display='none'; quizArea.style.display='none'; endArea.style.display='none'; renderLeaderboard(); leaderboardArea.scrollIntoView(); setTimeout(()=>{ menuArea.style.display='block'; },1500); });
+
+    resetDataBtn.addEventListener('click', ()=>{ if(confirm('Reset semua data lokal (streak dan leaderboard)?')){ localStorage.removeItem(leaderboardKey); localStorage.removeItem(streakKey); localStorage.removeItem(lastPlayKey); renderLeaderboard(); streakCountEl.textContent='0'; alert('Data direset.'); } });
+
+    // ====== Victory / Congrats Fullscreen & Confetti ======
+    function showVictoryFull(){
+      const vf = document.getElementById('victoryFull'); vf.style.display='flex';
+      playVictory();
+      for(let i=0;i<140;i++) createConfettiPiece();
+    }
+    function closeVictory(){
+      document.getElementById('victoryFull').style.display='none';
+      document.querySelectorAll('.confetti-piece').forEach(n=>n.remove());
+      renderLevels(); renderLeaderboard();
+    }
+    function createConfettiPiece(){
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random()*100 + 'vw';
+      el.style.background = ['#ff6b6b','#ffd166','#06d6a0','#4d96ff','#9b5de5'][Math.floor(Math.random()*5)];
+      el.style.top = (-20 - Math.random()*50) + 'px';
+      el.style.transform = `rotate(${Math.random()*360}deg)`;
+      el.style.animation = `confettiFall ${2+Math.random()*3}s linear forwards`;
+      el.style.opacity = 0.95;
+      document.body.appendChild(el);
+      setTimeout(()=>{ if(el.parentNode) el.parentNode.removeChild(el); }, 7000);
+    }
+
+    // ====== init ======
+    (function init(){
+      renderLevels(); renderLeaderboard();
+      if(!localStorage.getItem(streakKey)) localStorage.setItem(streakKey,'0');
+      if(!localStorage.getItem(lastPlayKey)) localStorage.setItem(lastPlayKey,'');
+      streakCountEl.textContent = localStorage.getItem(streakKey) || '0';
+      document.addEventListener('click', function unlock(){ if(audioCtx.state === 'suspended'){ audioCtx.resume(); } document.removeEventListener('click',unlock); }, {once:true});
+      const splash = document.getElementById('splash');
+      setTimeout(()=>{ if(splash) splash.style.display='none'; }, 3000);
+      splash.addEventListener('click', ()=>{ splash.style.display='none'; });
+    })();
+
+    // Expose for debug
+    window.NutriVisha = { LEVELS };
+  </script>
+</body>
+</html>
